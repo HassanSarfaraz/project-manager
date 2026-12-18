@@ -220,10 +220,10 @@ export default function RetroPage() {
         title="Sprint Retrospective"
         subtitle="Reflect on sprint delivery and turn improvements into backlog tasks."
         actions={(
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
           <select
             aria-label="Select sprint"
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+            className="min-w-0 flex-1 truncate rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100 sm:flex-none sm:px-4 sm:py-2.5 sm:text-sm"
             value={selectedSprintId}
             onChange={(event) => {
               setSelectedSprintId(event.target.value);
@@ -261,7 +261,7 @@ export default function RetroPage() {
           )}
 
           {facts && (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               <StatCard label="Committed points" value={facts.committed_points} icon={Target} />
               <StatCard label="Completed points" value={facts.completed_points} icon={CheckCircle2} />
               <StatCard label="Velocity" value={facts.velocity} icon={TrendingUp} />

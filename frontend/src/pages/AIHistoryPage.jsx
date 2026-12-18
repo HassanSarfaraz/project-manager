@@ -86,8 +86,8 @@ export default function AIHistoryPage() {
         actions={<Link to="/ai" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"><ArrowLeft size={16} /> Back to AI Assistant</Link>}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <StatCard label="Total calls" value={stats.total} icon={Activity} trend={`Avg response: ${Math.round(stats.avg_duration_ms || 0)} ms`} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+        <StatCard label="Total calls" value={stats.total} icon={Activity} trend={`Avg response: ${Math.round(stats.avg_duration_ms || 0)} ms`} className="col-span-2 lg:col-span-1" />
         <StatCard label="Gemini" value={`${pct(stats.gemini, stats.total)}%`} icon={Sparkles} trend={`${stats.gemini} live model calls`} />
         <StatCard label="Groq" value={`${pct(stats.groq, stats.total)}%`} icon={Zap} trend={`${stats.groq} backup model calls`} />
         <StatCard label="Cache" value={`${pct(stats.cache, stats.total)}%`} icon={Database} trend={`${stats.cache} cached responses`} />

@@ -43,7 +43,7 @@ export default function WorkItemRow({ item, items = [], draggable = false, onCli
 
   return (
     <div
-      className={`group flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition duration-150 hover:bg-blue-50/50 ${onClick ? 'cursor-pointer' : ''} ${draggableState.isDragging ? 'opacity-50' : ''}`}
+      className={`group flex flex-col gap-2 px-3.5 py-3.5 transition duration-150 hover:bg-blue-50/50 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-4 ${onClick ? 'cursor-pointer' : ''} ${draggableState.isDragging ? 'opacity-50' : ''}`}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -55,28 +55,55 @@ export default function WorkItemRow({ item, items = [], draggable = false, onCli
       } : undefined}
       {...dragProps}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
-          <TypeIcon size={17} strokeWidth={1.75} aria-hidden="true" />
+      <div className="flex min-w-0 items-start gap-2.5 sm:flex-1 sm:items-center sm:gap-3">
+        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 sm:mt-0 sm:h-9 sm:w-9">
+          <TypeIcon size={16} strokeWidth={1.75} aria-hidden="true" />
         </span>
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="max-w-full truncate font-medium text-slate-900">{item.title}</span>
-          {parentEpic && <Badge variant="blue" className="max-w-40 truncate">{parentEpic.title}</Badge>}
+        <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+          <span className="line-clamp-2 break-words text-sm font-medium leading-snug text-slate-900 sm:line-clamp-none sm:max-w-md sm:truncate">
+            {item.title}
+          </span>
+          {parentEpic && (
+            <div className="hidden sm:inline-flex">
+              <Badge variant="blue" className="max-w-44">{parentEpic.title}</Badge>
+            </div>
+          )}
           {item.due_date && (
-            <Badge variant={overdue ? 'rose' : 'neutral'}>
-              Due {formatDueDate(item.due_date)}
-            </Badge>
+            <div className="hidden sm:inline-flex">
+              <Badge variant={overdue ? 'rose' : 'neutral'}>
+                Due {formatDueDate(item.due_date)}
+              </Badge>
+            </div>
           )}
         </div>
+        {item.assignee_id && (
+          <div className="sm:hidden">
+            <Avatar name={item.assignee_name || 'Member'} />
+          </div>
+        )}
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2">
+
+      <div className="flex flex-wrap items-center gap-1.5 pl-10 sm:justify-end sm:gap-2 sm:pl-0">
+        {parentEpic && (
+          <Badge variant="blue" className="max-w-[9.5rem] sm:hidden">{parentEpic.title}</Badge>
+        )}
         <Badge variant={priorityVariants[item.priority] || 'neutral'} className="capitalize">{item.priority}</Badge>
         <Badge variant={statusVariants[item.status] || 'neutral'} className="capitalize">{item.status.replace('_', ' ')}</Badge>
         <Badge variant="neutral">{item.story_points ?? 1} pts</Badge>
-        {item.assignee_id && <Avatar name={item.assignee_name || 'Member'} />}
+        {item.due_date && (
+          <Badge variant={overdue ? 'rose' : 'neutral'} className="sm:hidden">
+            Due {formatDueDate(item.due_date)}
+          </Badge>
+        )}
+        {item.assignee_id && (
+          <div className="hidden sm:inline-flex">
+            <Avatar name={item.assignee_name || 'Member'} />
+          </div>
+        )}
       </div>
+
       {item.type === 'epic' && (
-        <div className="w-full pl-0 sm:pl-12">
+        <div className="w-full pl-10 sm:pl-12">
           {children.length === 0 ? (
             <p className="text-xs text-slate-500">No child items</p>
           ) : (

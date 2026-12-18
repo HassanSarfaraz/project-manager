@@ -63,6 +63,8 @@ export function SidebarContent({ onNavigate }) {
   const logout = useAuthStore((state) => state.logout);
   const user = useAuthStore((state) => state.user);
   const activeProject = useProjectStore((state) => state.activeProject);
+  const projects = useProjectStore((state) => state.projects);
+  const setActiveProject = useProjectStore((state) => state.setActiveProject);
   const clearActiveProject = useProjectStore((state) => state.clearActiveProject);
 
   const handleLogout = () => {
@@ -83,12 +85,28 @@ export function SidebarContent({ onNavigate }) {
       </div>
 
       {activeProject && (
-        <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-700">Current project</p>
-            <ChevronDown size={15} className="text-blue-600" aria-hidden="true" />
-          </div>
-          <p className="mt-1 truncate text-sm font-semibold text-slate-900">{activeProject.name}</p>
+        <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50 p-2.5">
+          <p className="px-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-700">Current project</p>
+          {projects.length > 1 ? (
+            <div className="relative mt-1">
+              <select
+                aria-label="Switch current project"
+                value={activeProject.id}
+                onChange={(event) => {
+                  const next = projects.find((project) => String(project.id) === String(event.target.value));
+                  if (next) setActiveProject(next);
+                }}
+                className="w-full appearance-none rounded-lg bg-white/80 py-1.5 pl-2.5 pr-7 text-xs font-semibold text-slate-900 ring-1 ring-blue-200/80 outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>{project.name}</option>
+                ))}
+              </select>
+              <ChevronDown size={14} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-blue-600" aria-hidden="true" />
+            </div>
+          ) : (
+            <p className="mt-1 truncate px-1 text-sm font-semibold text-slate-900">{activeProject.name}</p>
+          )}
         </div>
       )}
 

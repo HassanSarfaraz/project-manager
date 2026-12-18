@@ -9,8 +9,8 @@ const variants = {
 
 export default function Badge({ children, className = '', variant = 'neutral' }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${variants[variant] || variants.neutral} ${className}`}>
-      {children}
+    <span className={`inline-flex max-w-full shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium sm:py-1 ${variants[variant] || variants.neutral} ${className}`}>
+      <span className="truncate">{children}</span>
     </span>
   );
 }

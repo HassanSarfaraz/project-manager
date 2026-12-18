@@ -87,35 +87,35 @@ export default function MyTasksPage() {
   };
 
   const groups = [
-    { key: 'overdue', title: 'Overdue', items: grouped.overdue, headerClass: 'text-rose-600', borderClass: 'border-rose-200' },
-    { key: 'dueSoon', title: 'Due in the next 7 days', items: grouped.dueSoon, headerClass: 'text-amber-700', borderClass: 'border-blue-100' },
-    { key: 'later', title: 'Later', items: grouped.later, headerClass: 'text-blue-800', borderClass: 'border-blue-100' },
-    { key: 'noDueDate', title: 'No due date', items: grouped.noDueDate, headerClass: 'text-blue-700', borderClass: 'border-blue-100' },
+    { key: 'overdue', title: 'Overdue', items: grouped.overdue, headerClass: 'text-rose-600' },
+    { key: 'dueSoon', title: 'Due in the next 7 days', items: grouped.dueSoon, headerClass: 'text-amber-700' },
+    { key: 'later', title: 'Later', items: grouped.later, headerClass: 'text-blue-800' },
+    { key: 'noDueDate', title: 'No due date', items: grouped.noDueDate, headerClass: 'text-blue-700' },
   ];
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-5 sm:space-y-6">
       <PageHeader
         eyebrow="Personal queue"
         title="My Tasks"
         subtitle="All assigned work items across your projects, sorted by due date."
         actions={(
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 shadow-sm">
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-4 focus:ring-blue-100"
-            checked={includeDone}
-            onChange={(event) => setIncludeDone(event.target.checked)}
-          />
-          Show completed
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm sm:py-2.5 sm:text-sm">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-4 focus:ring-blue-100"
+              checked={includeDone}
+              onChange={(event) => setIncludeDone(event.target.checked)}
+            />
+            Show completed
           </label>
         )}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatCard label="Overdue" value={grouped.overdue.length} icon={AlertCircle} />
-        <StatCard label="Due within 7 days" value={grouped.dueSoon.length} icon={ListTodo} />
-        <StatCard label="Total tasks" value={tasks.length} icon={CheckCircle2} />
+        <StatCard label="Due in 7 days" value={grouped.dueSoon.length} icon={ListTodo} />
+        <StatCard label="Total tasks" value={tasks.length} icon={CheckCircle2} className="col-span-2 sm:col-span-1" />
       </div>
 
       {tasks.length === 0 ? (
@@ -126,45 +126,56 @@ export default function MyTasksPage() {
         <Card className="divide-y divide-slate-100 overflow-hidden">
           {groups.map((group) => (
             group.items.length > 0 && (
-              <section key={group.key} className="py-2">
-                <div className="flex items-center justify-between px-5 py-3">
+              <section key={group.key} className="py-1.5 sm:py-2">
+                <div className="flex items-center justify-between px-4 py-2.5 sm:px-5 sm:py-3">
                   <h2 className={`text-xs font-semibold uppercase tracking-wide ${group.headerClass}`}>
                     {group.title}
                   </h2>
                   <span className="text-xs font-medium text-slate-400">{group.items.length}</span>
                 </div>
                 <div className="divide-y divide-slate-100">
-                  {group.items.map((task) => (
-                    <button
-                      key={task.id}
-                      type="button"
-                      onClick={() => handleOpenTask(task)}
-                      className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-left transition duration-150 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
-                    >
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
-                          {(() => {
-                            const Icon = TYPE_ICONS[task.type] || Check;
-                            return <Icon size={17} strokeWidth={1.75} aria-hidden="true" />;
-                          })()}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-slate-900">{task.title}</p>
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <Badge variant="neutral">{task.project_name}</Badge>
-                            {task.sprint_name && <span className="text-xs text-slate-500">{task.sprint_name}</span>}
+                  {group.items.map((task) => {
+                    const Icon = TYPE_ICONS[task.type] || Check;
+                    return (
+                      <button
+                        key={task.id}
+                        type="button"
+                        onClick={() => handleOpenTask(task)}
+                        className="flex w-full flex-col gap-2 px-3.5 py-3.5 text-left transition duration-150 hover:bg-blue-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5"
+                      >
+                        <div className="flex min-w-0 items-start gap-2.5 sm:flex-1 sm:items-center sm:gap-3">
+                          <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 sm:mt-0 sm:h-9 sm:w-9">
+                            <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="line-clamp-2 break-words text-sm font-medium leading-snug text-slate-900 sm:line-clamp-none sm:truncate">
+                              {task.title}
+                            </p>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                              <Badge variant="neutral" className="max-w-[11rem]">{task.project_name}</Badge>
+                              {task.sprint_name && <span className="truncate text-xs text-slate-500">{task.sprint_name}</span>}
+                            </div>
                           </div>
+                          {task.assignee_name && (
+                            <div className="sm:hidden">
+                              <Avatar name={task.assignee_name} />
+                            </div>
+                          )}
                         </div>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        <Badge variant={PRIORITY_VARIANTS[task.priority] || 'neutral'} className="capitalize">{task.priority}</Badge>
-                        <Badge variant={STATUS_VARIANTS[task.status] || 'neutral'} className="capitalize">{task.status.replace('_', ' ')}</Badge>
-                        <Badge variant="neutral">{task.story_points ?? 1} pts</Badge>
-                        {task.due_date && <Badge variant={group.key === 'overdue' ? 'rose' : 'neutral'}>Due {task.due_date}</Badge>}
-                        {task.assignee_name && <Avatar name={task.assignee_name} />}
-                      </div>
-                    </button>
-                  ))}
+                        <div className="flex flex-wrap items-center gap-1.5 pl-10 sm:justify-end sm:gap-2 sm:pl-0">
+                          <Badge variant={PRIORITY_VARIANTS[task.priority] || 'neutral'} className="capitalize">{task.priority}</Badge>
+                          <Badge variant={STATUS_VARIANTS[task.status] || 'neutral'} className="capitalize">{task.status.replace('_', ' ')}</Badge>
+                          <Badge variant="neutral">{task.story_points ?? 1} pts</Badge>
+                          {task.due_date && <Badge variant={group.key === 'overdue' ? 'rose' : 'neutral'}>Due {task.due_date}</Badge>}
+                          {task.assignee_name && (
+                            <div className="hidden sm:inline-flex">
+                              <Avatar name={task.assignee_name} />
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
             )

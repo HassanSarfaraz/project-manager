@@ -35,9 +35,9 @@ const TYPES = ['epic', 'story', 'task', 'bug'];
 
 function ChartCard({ title, children }) {
   return (
-    <Card className="p-5">
-      <CardHeader title={title} className="mb-4" />
-      <div className="h-72">{children}</div>
+    <Card className="p-4 sm:p-5">
+      <CardHeader title={title} className="mb-3 sm:mb-4" />
+      <div className="h-64 sm:h-72">{children}</div>
     </Card>
   );
 }
@@ -222,7 +222,7 @@ export default function ReportsPage() {
             <BarChart data={openPointsByMember} layout="vertical" margin={{ left: 16 }}>
               <CartesianGrid stroke="#f1f5f9" strokeDasharray="3 3" />
               <XAxis type="number" allowDecimals={false} stroke="#94a3b8" tickLine={false} axisLine={false} />
-              <YAxis type="category" dataKey="name" width={110} stroke="#94a3b8" tickLine={false} axisLine={false} />
+              <YAxis type="category" dataKey="name" width={90} stroke="#94a3b8" tickLine={false} axisLine={false} />
               <Tooltip />
               <Bar dataKey="points" name="Open points" fill="#2563eb" radius={[0, 6, 6, 0]} />
             </BarChart>
