@@ -19,6 +19,3 @@ htmlcov/
 # Cloudflare Wrangler
 .wrangler/
 .dev.vars*
-
-# Compiled Android APK outputs
-*.apk

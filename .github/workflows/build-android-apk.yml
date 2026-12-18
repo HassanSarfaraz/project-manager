@@ -57,13 +57,9 @@ jobs:
           path: project-manager.apk
 
       - name: Publish APK to GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if ! gh release view apk-latest >/dev/null 2>&1; then
-            gh release create apk-latest project-manager.apk \
-              --title "Project Manager Android APK (Latest)" \
-              --notes "Latest Android APK connected to Neon PostgreSQL and live Render backend."
-          else
-            gh release upload apk-latest project-manager.apk --clobber
-          fi
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Project Manager Android APK (Latest)
+          body: Latest Android APK connected to Neon PostgreSQL and live Render backend.
+          files: project-manager.apk
