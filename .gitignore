@@ -15,3 +15,7 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Cloudflare Wrangler
+.wrangler/
+.dev.vars*

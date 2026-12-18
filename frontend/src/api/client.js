@@ -2,7 +2,8 @@ import axios from 'axios';
 
 import { useAuthStore } from '../store/authStore';
 
-const client = axios.create({ baseURL: 'http://127.0.0.1:8000' });
+const apiBaseUrl = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+const client = axios.create({ baseURL: apiBaseUrl });
 
 client.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token || localStorage.getItem('token');

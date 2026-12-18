@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
+from config import settings
 from database import engine
 from routers.auth import router as auth_router
 from routers.members import router as members_router
@@ -34,13 +35,25 @@ async def lifespan(_: FastAPI):
     yield
 
 
+default_cors_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://project-manager.hassansarfaraz143.workers.dev",
+    "https://localhost",
+    "http://localhost",
+    "capacitor://localhost",
+]
+extra_cors_origins = [
+    origin.strip().rstrip("/")
+    for origin in settings.CORS_ORIGINS.split(",")
+    if origin.strip()
+]
+
 app = FastAPI(title="AI Project Management System", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=list(dict.fromkeys([*default_cors_origins, *extra_cors_origins])),
+    allow_origin_regex=r"https://.*project-manager.*\.hassansarfaraz143\.workers\.dev",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
