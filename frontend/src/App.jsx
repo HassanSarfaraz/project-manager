@@ -1,4 +1,8 @@
+import { useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
 
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import AppLayout from './components/layout/AppLayout';
@@ -20,6 +24,29 @@ import ReportsPage from './pages/ReportsPage';
 import CalendarPage from './pages/CalendarPage';
 
 export default function App() {
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return undefined;
+
+    StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: '#ffffff' }).catch(() => {});
+    StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+
+    let listenerHandle;
+    CapApp.addListener('backButton', ({ canGoBack }) => {
+      if (canGoBack && window.location.pathname !== '/' && window.location.pathname !== '/login') {
+        window.history.back();
+      } else {
+        CapApp.exitApp();
+      }
+    }).then((handle) => {
+      listenerHandle = handle;
+    });
+
+    return () => {
+      listenerHandle?.remove();
+    };
+  }, []);
+
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
