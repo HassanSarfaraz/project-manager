@@ -49,10 +49,10 @@ def _response_text(response: requests.Response, provider: str) -> str:
         raise ProviderError(provider, response.status_code, "invalid response") from exc
 
 
-def call_gemini(prompt: str, api_key: str) -> str:
+def call_gemini(prompt: str, api_key: str, model: str = "gemini-3.5-flash-lite") -> str:
     response = _post_with_retries(
         "gemini",
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         params={"key": api_key},
         json={
             "contents": [{"parts": [{"text": prompt}]}],

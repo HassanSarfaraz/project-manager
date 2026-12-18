@@ -43,7 +43,7 @@ class GeminiAIService(BaseAIService):
 
         errors = []
         providers = (
-            ("gemini", settings.GEMINI_API_KEY, lambda: call_gemini(prompt, settings.GEMINI_API_KEY)),
+            ("gemini", settings.GEMINI_API_KEY, lambda: call_gemini(prompt, settings.GEMINI_API_KEY, settings.GEMINI_MODEL)),
             (
                 "groq",
                 settings.GROQ_API_KEY,
