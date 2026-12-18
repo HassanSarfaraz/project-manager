@@ -155,10 +155,10 @@ export default function AIPage() {
       />
 
       <div className="grid gap-6 xl:grid-cols-[230px_minmax(0,1fr)_minmax(320px,0.75fr)]">
-        <aside className="space-y-2">
+        <aside className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
           {tools.map((tool) => (
             <button key={tool.id} onClick={() => { setActiveTool(tool.id); setResult(null); }}
-              className={`w-full rounded-2xl p-4 text-left shadow-sm ring-1 transition duration-150 ${activeTool === tool.id ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'bg-white text-slate-600 ring-slate-900/5 hover:bg-blue-50/60 hover:text-blue-700'}`}>
+              className={`w-full rounded-2xl p-3.5 text-left shadow-sm ring-1 transition duration-150 sm:p-4 ${activeTool === tool.id ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'bg-white text-slate-600 ring-slate-900/5 hover:bg-blue-50/60 hover:text-blue-700'}`}>
               <tool.icon size={19} strokeWidth={1.75} aria-hidden="true" />
               <span className={`mt-2 block text-sm font-semibold ${activeTool === tool.id ? 'text-blue-900' : 'text-slate-900'}`}>{tool.title}</span>
               <span className="mt-1 block text-xs leading-5 text-slate-500">{tool.description}</span>
@@ -166,7 +166,7 @@ export default function AIPage() {
           ))}
         </aside>
 
-        <Card className="p-6">
+        <Card className="p-4 sm:p-6">
           <CardHeader title={tools.find((tool) => tool.id === activeTool)?.title} description="Provide context to generate a project-aware result." />
           <div className="mt-5 space-y-4">
             {activeTool === 'create-task' && <div>
@@ -194,7 +194,7 @@ export default function AIPage() {
           </div>
         </Card>
 
-        <Card className="min-h-96 p-6">
+        <Card className="min-h-72 p-4 sm:min-h-96 sm:p-6">
           <CardHeader
             title="AI result"
             className="mb-5"

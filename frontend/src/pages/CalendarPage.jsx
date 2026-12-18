@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import client from '../api/client';
 import FilterBar from '../components/common/FilterBar';
 import WorkItemDetailDrawer from '../components/workitem/WorkItemDetailDrawer';
+import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import PageHeader from '../components/ui/PageHeader';
@@ -20,6 +21,12 @@ const PRIORITY_COLORS = {
   medium: 'bg-blue-100 text-blue-800 hover:bg-blue-200',
   high: 'bg-amber-100 text-amber-800 hover:bg-amber-200',
   urgent: 'bg-rose-100 text-rose-800 hover:bg-rose-200',
+};
+const PRIORITY_DOTS = {
+  low: 'bg-blue-400',
+  medium: 'bg-blue-600',
+  high: 'bg-amber-500',
+  urgent: 'bg-rose-500',
 };
 
 function dateKey(date) {
@@ -46,6 +53,7 @@ export default function CalendarPage() {
   const [sprints, setSprints] = useState([]);
   const [members, setMembers] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
+  const [selectedDateKey, setSelectedDateKey] = useState(() => dateKey(new Date()));
   const [month, setMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -113,6 +121,8 @@ export default function CalendarPage() {
 
   const todayKey = dateKey(new Date());
   const monthLabel = month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const selectedDayItems = itemsByDate.get(selectedDateKey) || [];
+  const selectedDayMarkers = sprintMarkers.get(selectedDateKey) || [];
 
   return (
     <section className="space-y-6">
@@ -121,7 +131,7 @@ export default function CalendarPage() {
         title="Calendar"
         subtitle="Browse due dates and sprint boundaries."
         actions={(
-          <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+          <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm sm:gap-1.5">
             <Button
               type="button"
               size="sm"
@@ -131,7 +141,7 @@ export default function CalendarPage() {
             >
               <ChevronLeft size={18} />
             </Button>
-            <span className="min-w-32 px-1 text-center text-sm font-semibold text-slate-800">{monthLabel}</span>
+            <span className="min-w-28 px-1 text-center text-sm font-semibold text-slate-800 sm:min-w-32">{monthLabel}</span>
             <Button
               type="button"
               size="sm"
@@ -148,6 +158,7 @@ export default function CalendarPage() {
               onClick={() => {
                 const today = new Date();
                 setMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+                setSelectedDateKey(dateKey(today));
               }}
             >
               Today
@@ -168,64 +179,160 @@ export default function CalendarPage() {
       />
 
       {loading ? (
-        <Card className="p-3">
-          <div className="grid min-w-[980px] grid-cols-7 gap-1">
-            {Array.from({ length: 35 }, (_, index) => <Skeleton key={index} className="h-28 rounded-xl" />)}
+        <Card className="overflow-x-auto p-3">
+          <div className="grid grid-cols-7 gap-1 md:min-w-[760px]">
+            {Array.from({ length: 35 }, (_, index) => <Skeleton key={index} className="h-12 rounded-xl md:h-28" />)}
           </div>
         </Card>
       ) : (
-        <Card className="overflow-x-auto">
-          <div className="grid min-w-[980px] grid-cols-7">
-            {WEEKDAYS.map((day) => (
-              <div key={day} className="border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {day}
+        <>
+          {/* Mobile compact month calendar + selected day agenda */}
+          <div className="space-y-4 md:hidden">
+            <Card className="overflow-hidden">
+              <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50">
+                {WEEKDAYS.map((day) => (
+                  <div key={day} className="py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    {day.slice(0, 2)}
+                  </div>
+                ))}
               </div>
-            ))}
-            {days.map((day) => {
-              const key = dateKey(day);
-              const dayItems = itemsByDate.get(key) || [];
-              const markers = sprintMarkers.get(key) || [];
-              const inMonth = day.getMonth() === month.getMonth();
-              const isToday = key === todayKey;
-              return (
-                <div
-                  key={key}
-                  aria-label={key}
-                  className={`min-h-36 border-b border-r border-slate-100 p-2 ${inMonth ? 'bg-white' : 'bg-slate-50/70'} ${isToday ? 'bg-blue-50/40 ring-2 ring-inset ring-blue-400' : ''}`}
-                >
-                  <div className={`mb-2 grid h-7 w-7 place-items-center rounded-full text-sm ${isToday ? 'bg-blue-600 font-semibold text-white' : inMonth ? 'text-slate-700' : 'text-slate-400'}`}>
-                    {day.getDate()}
-                  </div>
-                  <div className="mb-1 space-y-1">
-                    {markers.map((marker, index) => (
-                      <p key={`${marker.label}-${marker.sprint}-${index}`} className="truncate rounded-lg bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
-                        Sprint {marker.label}: {marker.sprint}
-                      </p>
-                    ))}
-                  </div>
-                  <div className="space-y-1">
-                    {dayItems.slice(0, MAX_VISIBLE_ITEMS).map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        title={`${item.title} · ${item.priority}`}
-                        onClick={() => setSelectedItem(item)}
-                        className={`block w-full truncate rounded-lg px-1.5 py-1 text-left text-[11px] font-medium transition ${PRIORITY_COLORS[item.priority] || PRIORITY_COLORS.medium}`}
+              <div className="grid grid-cols-7">
+                {days.map((day) => {
+                  const key = dateKey(day);
+                  const dayItems = itemsByDate.get(key) || [];
+                  const markers = sprintMarkers.get(key) || [];
+                  const inMonth = day.getMonth() === month.getMonth();
+                  const isToday = key === todayKey;
+                  const isSelected = key === selectedDateKey;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setSelectedDateKey(key)}
+                      aria-label={`${key}${dayItems.length ? `, ${dayItems.length} items` : ''}`}
+                      aria-pressed={isSelected}
+                      className={`flex min-h-14 flex-col items-center justify-between border-b border-r border-slate-100 p-1.5 transition ${
+                        isSelected
+                          ? 'bg-blue-50 ring-2 ring-inset ring-blue-500'
+                          : inMonth
+                            ? 'bg-white hover:bg-slate-50'
+                            : 'bg-slate-50/70'
+                      }`}
+                    >
+                      <span
+                        className={`grid h-6 w-6 place-items-center rounded-full text-xs ${
+                          isToday
+                            ? 'bg-blue-600 font-semibold text-white'
+                            : inMonth
+                              ? 'font-medium text-slate-700'
+                              : 'text-slate-400'
+                        }`}
                       >
-                        {item.title}
-                      </button>
-                    ))}
-                    {dayItems.length > MAX_VISIBLE_ITEMS && (
-                      <p className="px-1 text-[11px] font-medium text-slate-500">
-                        +{dayItems.length - MAX_VISIBLE_ITEMS} more
-                      </p>
-                    )}
-                  </div>
+                        {day.getDate()}
+                      </span>
+                      <div className="flex items-center gap-0.5">
+                        {markers.length > 0 && <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />}
+                        {dayItems.slice(0, 3).map((item) => (
+                          <span
+                            key={item.id}
+                            className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOTS[item.priority] || PRIORITY_DOTS.medium}`}
+                          />
+                        ))}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </Card>
+
+            <Card className="p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-slate-800">{selectedDateKey}</h2>
+                <Badge variant="neutral">{selectedDayItems.length} due</Badge>
+              </div>
+              {selectedDayMarkers.length > 0 && (
+                <div className="mb-3 space-y-1.5">
+                  {selectedDayMarkers.map((marker, index) => (
+                    <p key={`${marker.label}-${marker.sprint}-${index}`} className="rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-medium text-blue-700">
+                      Sprint {marker.label}: {marker.sprint}
+                    </p>
+                  ))}
                 </div>
-              );
-            })}
+              )}
+              {selectedDayItems.length === 0 ? (
+                <p className="text-sm text-slate-500">No work items due on this date.</p>
+              ) : (
+                <div className="space-y-2">
+                  {selectedDayItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedItem(item)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-medium transition ${PRIORITY_COLORS[item.priority] || PRIORITY_COLORS.medium}`}
+                    >
+                      <span className="truncate">{item.title}</span>
+                      <span className="shrink-0 capitalize opacity-80">{item.priority}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Card>
           </div>
-        </Card>
+
+          {/* Desktop / tablet full 7-column calendar */}
+          <Card className="hidden overflow-x-auto md:block">
+            <div className="grid min-w-[760px] grid-cols-7 lg:min-w-0">
+              {WEEKDAYS.map((day) => (
+                <div key={day} className="border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {day}
+                </div>
+              ))}
+              {days.map((day) => {
+                const key = dateKey(day);
+                const dayItems = itemsByDate.get(key) || [];
+                const markers = sprintMarkers.get(key) || [];
+                const inMonth = day.getMonth() === month.getMonth();
+                const isToday = key === todayKey;
+                return (
+                  <div
+                    key={key}
+                    aria-label={key}
+                    className={`min-h-36 border-b border-r border-slate-100 p-2 ${inMonth ? 'bg-white' : 'bg-slate-50/70'} ${isToday ? 'bg-blue-50/40 ring-2 ring-inset ring-blue-400' : ''}`}
+                  >
+                    <div className={`mb-2 grid h-7 w-7 place-items-center rounded-full text-sm ${isToday ? 'bg-blue-600 font-semibold text-white' : inMonth ? 'text-slate-700' : 'text-slate-400'}`}>
+                      {day.getDate()}
+                    </div>
+                    <div className="mb-1 space-y-1">
+                      {markers.map((marker, index) => (
+                        <p key={`${marker.label}-${marker.sprint}-${index}`} className="truncate rounded-lg bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+                          Sprint {marker.label}: {marker.sprint}
+                        </p>
+                      ))}
+                    </div>
+                    <div className="space-y-1">
+                      {dayItems.slice(0, MAX_VISIBLE_ITEMS).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          title={`${item.title} · ${item.priority}`}
+                          onClick={() => setSelectedItem(item)}
+                          className={`block w-full truncate rounded-lg px-1.5 py-1 text-left text-[11px] font-medium transition ${PRIORITY_COLORS[item.priority] || PRIORITY_COLORS.medium}`}
+                        >
+                          {item.title}
+                        </button>
+                      ))}
+                      {dayItems.length > MAX_VISIBLE_ITEMS && (
+                        <p className="px-1 text-[11px] font-medium text-slate-500">
+                          +{dayItems.length - MAX_VISIBLE_ITEMS} more
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </>
       )}
 
       <WorkItemDetailDrawer

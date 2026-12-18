@@ -10,6 +10,15 @@ export default function CreateWorkItemModal({ projectId, onClose, onCreated }) {
   const [saving, setSaving] = useState(false);
   const [members, setMembers] = useState([]);
   const [epics, setEpics] = useState([]);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   useEffect(() => {
     client.get(`/api/projects/${projectId}/members`)
       .then(({ data }) => setMembers(data))
@@ -18,6 +27,7 @@ export default function CreateWorkItemModal({ projectId, onClose, onCreated }) {
       .then(({ data }) => setEpics(data.filter((item) => item.type === 'epic')))
       .catch((error) => toast.error(error.response?.data?.detail || 'Unable to load epics'));
   }, [projectId]);
+
   const updateField = (event) => {
     const { name, value } = event.target;
     setForm((current) => ({
@@ -48,11 +58,16 @@ export default function CreateWorkItemModal({ projectId, onClose, onCreated }) {
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 px-4 py-6 backdrop-blur-sm">
-      <form role="dialog" aria-modal="true" className="max-h-full w-full max-w-md space-y-4 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-900/10" onSubmit={handleSubmit}>
-        <div className="-mx-6 -mt-6 mb-5 flex items-center justify-between rounded-t-2xl bg-blue-600 px-6 py-4 text-white">
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose?.();
+      }}
+    >
+      <form role="dialog" aria-modal="true" className="max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-slate-900/10 sm:p-6" onSubmit={handleSubmit}>
+        <div className="-mx-5 -mt-5 mb-4 flex items-center justify-between rounded-t-2xl bg-blue-600 px-5 py-4 text-white sm:-mx-6 sm:-mt-6 sm:px-6">
           <h2 className="text-xl font-semibold">Create Task</h2>
-          <button type="button" className="grid h-8 w-8 place-items-center rounded-lg text-white transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" onClick={onClose} aria-label="Close dialog"><X size={18} /></button>
+          <button type="button" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" onClick={onClose} aria-label="Close dialog"><X size={18} /></button>
         </div>
         <input className="w-full rounded-xl border border-slate-300 p-3 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" name="title" placeholder="Task title" value={form.title} onChange={updateField} required />
         <select className="w-full rounded-xl border border-slate-300 bg-white p-3 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" name="type" value={form.type} onChange={updateField}>
@@ -85,7 +100,7 @@ export default function CreateWorkItemModal({ projectId, onClose, onCreated }) {
             {members.map((member) => <option key={member.user_id} value={member.user_id}>{member.user_name} · {member.role}</option>)}
           </select>
         </label>
-        <div className="flex justify-end gap-3">
+        <div className="flex justify-end gap-3 pt-1">
           <Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>
           <Button disabled={saving} type="submit">{saving ? 'Creating...' : 'Create'}</Button>
         </div>

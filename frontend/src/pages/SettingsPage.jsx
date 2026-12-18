@@ -150,7 +150,7 @@ export default function SettingsPage() {
       <PageHeader eyebrow="Configuration" title="Project Settings" subtitle="Manage project details, AI access, and team permissions." />
 
       <form onSubmit={handleSaveGeneral} className="space-y-4">
-        <Card className="space-y-4 p-6">
+        <Card className="space-y-4 p-4 sm:p-6">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-slate-900">General</h2>
@@ -193,7 +193,7 @@ export default function SettingsPage() {
         </Card>
       </form>
 
-      <Card className="flex flex-wrap items-center justify-between gap-4 p-6">
+      <Card className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-6">
         <div className="max-w-xl">
           <h2 className="text-lg font-semibold tracking-tight text-slate-900">AI Features</h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -219,7 +219,7 @@ export default function SettingsPage() {
         </button>
       </Card>
 
-      <Card className="p-6">
+      <Card className="p-4 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-slate-900">Members and Roles</h2>
@@ -301,7 +301,7 @@ export default function SettingsPage() {
 
       {isOwner && (
         <form onSubmit={handleDeleteProject}>
-          <Card className="space-y-4 border border-rose-200 bg-rose-50/40 p-6">
+          <Card className="space-y-4 border border-rose-200 bg-rose-50/40 p-4 sm:p-6">
           <div>
             <h2 className="text-lg font-semibold text-rose-700">Danger zone</h2>
             <p className="mt-1 text-sm text-rose-700/80">
@@ -314,7 +314,7 @@ export default function SettingsPage() {
               placeholder={project?.name || 'Project name'}
               value={confirmName}
               onChange={(event) => setConfirmName(event.target.value)}
-              className="min-w-[240px] flex-1 rounded-xl border border-rose-200 bg-white p-2.5 text-sm focus:border-rose-500 focus:ring-4 focus:ring-rose-100"
+              className="w-full flex-1 rounded-xl border border-rose-200 bg-white p-2.5 text-sm focus:border-rose-500 focus:ring-4 focus:ring-rose-100 sm:w-auto sm:min-w-[240px]"
             />
             <Button
               type="submit"

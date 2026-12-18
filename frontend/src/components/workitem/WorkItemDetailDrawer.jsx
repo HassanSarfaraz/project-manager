@@ -8,6 +8,13 @@ import Skeleton from '../ui/Skeleton';
 import useProjectRole from '../../hooks/useProjectRole';
 import { useAuthStore } from '../../store/authStore';
 
+const STATUS_OPTIONS = [
+  { value: 'todo', label: 'To do' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'review', label: 'Review' },
+  { value: 'done', label: 'Done' },
+];
+
 function getLocalDateString() {
   const today = new Date();
   const month = String(today.getMonth() + 1).padStart(2, '0');
@@ -16,13 +23,15 @@ function getLocalDateString() {
 }
 
 export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdated }) {
+  const [status, setStatus] = useState(item?.status || 'todo');
+  const [sprintId, setSprintId] = useState(item?.sprint_id || '');
   const [storyPoints, setStoryPoints] = useState(item?.story_points ?? 1);
   const [assigneeId, setAssigneeId] = useState(item?.assignee_id || '');
   const [parentId, setParentId] = useState(item?.parent_id || '');
   const [dueDate, setDueDate] = useState(item?.due_date || '');
   const [members, setMembers] = useState([]);
   const [projectItems, setProjectItems] = useState([]);
-  const [sprintEndDate, setSprintEndDate] = useState(null);
+  const [sprints, setSprints] = useState([]);
   const [saving, setSaving] = useState(false);
   const [comments, setComments] = useState([]);
   const [childItems, setChildItems] = useState([]);
@@ -33,23 +42,33 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
   const { can } = useProjectRole();
 
   useEffect(() => {
+    if (!item) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [item, onClose]);
+
+  useEffect(() => {
     let cancelled = false;
     if (!item) {
       setComments([]);
       setChildItems([]);
       setProjectItems([]);
-      setSprintEndDate(null);
+      setSprints([]);
       setCommentsLoading(false);
       return () => {
         cancelled = true;
       };
     }
 
+    setStatus(item.status || 'todo');
+    setSprintId(item.sprint_id || '');
     setStoryPoints(item.story_points ?? 1);
     setAssigneeId(item.assignee_id || '');
     setParentId(item.parent_id || '');
     setDueDate(item.due_date || '');
-    setSprintEndDate(null);
     if (projectId) {
       client.get(`/api/projects/${projectId}/members`)
         .then(({ data }) => {
@@ -82,16 +101,13 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
           if (!cancelled) toast.error(error.response?.data?.detail || 'Unable to load project work items');
         });
 
-      if (item.sprint_id) {
-        client.get(`/api/projects/${projectId}/sprints`)
-          .then(({ data }) => {
-            if (cancelled) return;
-            setSprintEndDate(data.find((sprint) => sprint.id === item.sprint_id)?.end_date || null);
-          })
-          .catch((error) => {
-            if (!cancelled) toast.error(error.response?.data?.detail || 'Unable to load sprint dates');
-          });
-      }
+      client.get(`/api/projects/${projectId}/sprints`)
+        .then(({ data }) => {
+          if (!cancelled) setSprints(data);
+        })
+        .catch((error) => {
+          if (!cancelled) toast.error(error.response?.data?.detail || 'Unable to load sprints');
+        });
     }
 
     return () => {
@@ -99,10 +115,12 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
     };
   }, [item, projectId]);
 
-  const saveStoryPoints = async () => {
+  const saveWorkItem = async () => {
     setSaving(true);
     try {
       const { data } = await client.put(`/api/projects/${projectId}/items/${item.id}`, {
+        status,
+        sprint_id: sprintId || null,
         story_points: Number(storyPoints) || 1,
         assignee_id: assigneeId || null,
         parent_id: parentId || null,
@@ -145,10 +163,16 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
   };
 
   if (!item) return null;
-  const overdue = Boolean(dueDate && item.status !== 'done' && dueDate < getLocalDateString());
+  const canEdit = can('member');
+  const selectedSprint = sprints.find((sprint) => String(sprint.id) === String(sprintId));
+  const sprintEndDate = selectedSprint?.end_date || null;
+  const overdue = Boolean(dueDate && status !== 'done' && dueDate < getLocalDateString());
   const dueAfterSprint = Boolean(dueDate && sprintEndDate && dueDate > sprintEndDate);
   const parentEpic = projectItems.find((workItem) => workItem.id === item.parent_id && workItem.type === 'epic');
   const epics = projectItems.filter((workItem) => workItem.type === 'epic');
+  const selectableSprints = sprints.filter(
+    (sprint) => ['planned', 'active'].includes(sprint.status) || String(sprint.id) === String(item.sprint_id),
+  );
   const totalChildPoints = childItems.reduce((total, child) => total + (child.story_points || 0), 0);
   const completedChildPoints = childItems.reduce(
     (total, child) => total + (child.status === 'done' ? child.story_points || 0 : 0),
@@ -159,18 +183,24 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
     : 0;
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/40 backdrop-blur-sm">
-      <aside role="dialog" aria-modal="true" className="drawer-enter h-full w-full max-w-md overflow-y-auto rounded-l-2xl bg-white p-6 shadow-2xl">
-        <div className="-mx-6 -mt-6 mb-6 flex items-center justify-between gap-4 rounded-tl-2xl bg-blue-600 px-6 py-4 text-white">
+    <div
+      className="fixed inset-0 z-40 flex justify-end bg-slate-900/40 backdrop-blur-sm"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose?.();
+      }}
+    >
+      <aside role="dialog" aria-modal="true" className="drawer-enter h-[100dvh] w-full max-w-md overflow-y-auto bg-white p-5 shadow-2xl sm:rounded-l-2xl sm:p-6">
+        <div className="-mx-5 -mt-5 mb-5 flex items-center justify-between gap-4 bg-blue-600 px-5 py-4 text-white sm:-mx-6 sm:-mt-6 sm:mb-6 sm:rounded-tl-2xl sm:px-6">
           <h2 className="min-w-0 truncate text-lg font-semibold">{item.title}</h2>
-          <button className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" onClick={onClose} aria-label="Close drawer">
+          <button type="button" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white transition hover:bg-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" onClick={onClose} aria-label="Close drawer">
             <X size={18} aria-hidden="true" />
           </button>
         </div>
         <dl className="space-y-4 text-sm">
-          <div><dt className="text-blue-700/70">Type</dt><dd className="capitalize">{item.type}</dd></div>
-          <div><dt className="text-blue-700/70">Priority</dt><dd className="capitalize">{item.priority}</dd></div>
-          <div><dt className="text-blue-700/70">Status</dt><dd className="capitalize">{item.status.replace('_', ' ')}</dd></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div><dt className="text-blue-700/70">Type</dt><dd className="capitalize">{item.type}</dd></div>
+            <div><dt className="text-blue-700/70">Priority</dt><dd className="capitalize">{item.priority}</dd></div>
+          </div>
           {parentEpic && <div><dt className="text-blue-700/70">Part of</dt><dd>{parentEpic.title}</dd></div>}
           {item.type === 'epic' && (
             <div>
@@ -195,9 +225,42 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
             </div>
           )}
           <div>
+            <dt className="mb-2 text-blue-700/70">Status</dt>
+            <dd>
+              <select
+                aria-label="Status"
+                disabled={!canEdit}
+                className="w-full rounded-xl border border-slate-300 bg-white p-2.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+              >
+                {STATUS_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </dd>
+          </div>
+          <div>
+            <dt className="mb-2 text-blue-700/70">Sprint</dt>
+            <dd>
+              <select
+                aria-label="Sprint"
+                disabled={!canEdit}
+                className="w-full rounded-xl border border-slate-300 bg-white p-2.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50"
+                value={sprintId}
+                onChange={(event) => setSprintId(event.target.value)}
+              >
+                <option value="">Backlog (unscheduled)</option>
+                {selectableSprints.map((sprint) => (
+                  <option key={sprint.id} value={sprint.id}>{sprint.name} ({sprint.status})</option>
+                ))}
+              </select>
+            </dd>
+          </div>
+          <div>
             <dt className="mb-2 text-blue-700/70">Assignee</dt>
             <dd>
-              <select className="w-full rounded-xl border border-slate-300 bg-white p-2.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)}>
+              <select disabled={!canEdit} className="w-full rounded-xl border border-slate-300 bg-white p-2.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50" value={assigneeId} onChange={(event) => setAssigneeId(event.target.value)}>
                 <option value="">Unassigned</option>
                 {members.map((member) => <option key={member.user_id} value={member.user_id}>{member.user_name} · {member.role}</option>)}
               </select>
@@ -207,7 +270,7 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
             <div>
               <dt className="mb-2 text-blue-700/70">Epic</dt>
               <dd>
-                <select className="w-full rounded-xl border border-slate-300 bg-white p-2.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" value={parentId} onChange={(event) => setParentId(event.target.value)}>
+                <select disabled={!canEdit} className="w-full rounded-xl border border-slate-300 bg-white p-2.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50" value={parentId} onChange={(event) => setParentId(event.target.value)}>
                   <option value="">No epic</option>
                   {epics.map((epic) => <option key={epic.id} value={epic.id}>{epic.title}</option>)}
                 </select>
@@ -219,9 +282,10 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
             <dd className="space-y-1.5">
               <input
                 type="date"
+                disabled={!canEdit}
                 value={dueDate}
                 onChange={(event) => setDueDate(event.target.value)}
-                className={`w-full rounded-xl border p-2.5 ${overdue ? 'border-rose-300 bg-rose-50 text-rose-800 focus:border-rose-500 focus:ring-rose-100' : 'border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'}`}
+                className={`w-full rounded-xl border p-2.5 disabled:bg-slate-50 ${overdue ? 'border-rose-300 bg-rose-50 text-rose-800 focus:border-rose-500 focus:ring-rose-100' : 'border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-100'}`}
               />
               {overdue ? (
                 <p className="text-xs font-medium text-rose-700">Overdue</p>
@@ -233,12 +297,14 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
           </div>
           <div>
             <dt className="mb-2 text-blue-700/70">Story points</dt>
-            <dd className="flex gap-2">
-              <input className="w-24 rounded-xl border border-slate-300 p-2.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100" type="number" min="1" max="100" value={storyPoints} onChange={(event) => setStoryPoints(event.target.value)} />
-              <Button type="button" disabled={saving} onClick={saveStoryPoints}>{saving ? 'Saving…' : 'Save'}</Button>
+            <dd className="flex items-center gap-2">
+              <input disabled={!canEdit} className="w-24 rounded-xl border border-slate-300 p-2.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50" type="number" min="1" max="100" value={storyPoints} onChange={(event) => setStoryPoints(event.target.value)} />
+              {canEdit && (
+                <Button type="button" disabled={saving} onClick={saveWorkItem}>{saving ? 'Saving…' : 'Save changes'}</Button>
+              )}
             </dd>
           </div>
-          {item.description && <div><dt className="text-blue-700/70">Description</dt><dd>{item.description}</dd></div>}
+          {item.description && <div><dt className="text-blue-700/70">Description</dt><dd className="whitespace-pre-wrap break-words">{item.description}</dd></div>}
         </dl>
         <section className="mt-6 border-t border-blue-100 pt-5">
           <h3 className="mb-3 font-semibold tracking-tight text-slate-900">Comments ({comments.length})</h3>
@@ -256,7 +322,7 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
                         {comment.author_name?.[0]?.toUpperCase() || 'U'}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-800">{comment.author_name || 'Unknown'}</p>
+                        <p className="truncate text-sm font-semibold text-slate-800">{comment.author_name || 'Unknown'}</p>
                         <time className="text-xs text-slate-500" dateTime={comment.created_at}>
                           {new Date(comment.created_at).toLocaleString()}
                         </time>
@@ -266,18 +332,18 @@ export default function WorkItemDetailDrawer({ item, onClose, projectId, onUpdat
                       <button
                         type="button"
                         onClick={() => deleteComment(comment.id)}
-                        className="text-xs font-medium text-rose-600 hover:text-rose-700"
+                        className="shrink-0 text-xs font-medium text-rose-600 hover:text-rose-700"
                       >
                         Delete
                       </button>
                     )}
                   </div>
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{comment.body}</p>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-700">{comment.body}</p>
                 </article>
               ))}
             </div>
           )}
-          {can('member') && (
+          {canEdit && (
             <form onSubmit={addComment} className="mt-4 space-y-2">
               <label htmlFor="work-item-comment" className="text-sm font-medium text-slate-700">Add a comment</label>
               <textarea

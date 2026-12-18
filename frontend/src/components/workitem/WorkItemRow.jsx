@@ -21,7 +21,7 @@ function formatDueDate(value) {
   return `${day} ${monthName}`;
 }
 
-export default function WorkItemRow({ item, items = [], draggable = false }) {
+export default function WorkItemRow({ item, items = [], draggable = false, onClick }) {
   const draggableState = useDraggable({ id: item.id, disabled: !draggable });
   const children = item.type === 'epic' ? items.filter((workItem) => workItem.parent_id === item.id) : [];
   const parentEpic = item.parent_id
@@ -36,20 +36,31 @@ export default function WorkItemRow({ item, items = [], draggable = false }) {
   const progress = totalPoints ? Math.min(100, Math.round((completedPoints / totalPoints) * 100)) : 0;
   const dragProps = draggable ? {
     ref: draggableState.setNodeRef,
-    style: { transform: draggableState.transform ? `translate3d(${draggableState.transform.x}px, ${draggableState.transform.y}px, 0)` : undefined },
     ...draggableState.listeners,
     ...draggableState.attributes,
   } : {};
   const TypeIcon = typeIcons[item.type] || Check;
 
   return (
-    <div className="group flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition duration-150 hover:bg-blue-50/50" {...dragProps}>
+    <div
+      className={`group flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition duration-150 hover:bg-blue-50/50 ${onClick ? 'cursor-pointer' : ''} ${draggableState.isDragging ? 'opacity-50' : ''}`}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick();
+        }
+      } : undefined}
+      {...dragProps}
+    >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
           <TypeIcon size={17} strokeWidth={1.75} aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="truncate font-medium text-slate-900">{item.title}</span>
+          <span className="max-w-full truncate font-medium text-slate-900">{item.title}</span>
           {parentEpic && <Badge variant="blue" className="max-w-40 truncate">{parentEpic.title}</Badge>}
           {item.due_date && (
             <Badge variant={overdue ? 'rose' : 'neutral'}>
@@ -65,7 +76,7 @@ export default function WorkItemRow({ item, items = [], draggable = false }) {
         {item.assignee_id && <Avatar name={item.assignee_name || 'Member'} />}
       </div>
       {item.type === 'epic' && (
-        <div className="w-full pl-12">
+        <div className="w-full pl-0 sm:pl-12">
           {children.length === 0 ? (
             <p className="text-xs text-slate-500">No child items</p>
           ) : (

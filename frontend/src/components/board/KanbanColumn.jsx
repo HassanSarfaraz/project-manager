@@ -16,7 +16,7 @@ export default function KanbanColumn({ id, title, items, onCardClick }) {
   const styles = statusStyles[id] || statusStyles.todo;
 
   return (
-    <section ref={setNodeRef} className={`min-h-[28rem] rounded-2xl border-t-2 ${styles.border} bg-slate-100/70 p-3 transition ${isOver ? 'ring-2 ring-blue-400' : ''}`}>
+    <section ref={setNodeRef} className={`min-h-[10rem] rounded-2xl border-t-2 md:min-h-[28rem] ${styles.border} bg-slate-100/70 p-3 transition ${isOver ? 'ring-2 ring-blue-400' : ''}`}>
       <div className="mb-3 flex items-center justify-between px-1 pt-1">
         <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
         <Badge variant={styles.badge}>{items.length}</Badge>

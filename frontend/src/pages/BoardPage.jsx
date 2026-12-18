@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DndContext, PointerSensor, closestCorners, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, MouseSensor, TouchSensor, closestCorners, useSensor, useSensors } from '@dnd-kit/core';
 import toast from 'react-hot-toast';
 
 import client from '../api/client';
@@ -22,7 +22,11 @@ export default function BoardPage() {
   const [board, setBoard] = useState({ todo: [], in_progress: [], review: [], done: [] });
   const [members, setMembers] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const [mobileColumnFilter, setMobileColumnFilter] = useState('all');
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
+  );
 
   useEffect(() => {
     if (!activeProject) return;
@@ -79,7 +83,11 @@ export default function BoardPage() {
     const movedItem = { ...sourceItem, status: targetStatus, board_order: insertAt };
     const nextTarget = [...targetItems.slice(0, insertAt), movedItem, ...targetItems.slice(insertAt)]
       .map((item, index) => ({ ...item, board_order: index }));
-    const nextBoard = { ...board, [currentStatus]: sourceItems.map((item, index) => ({ ...item, board_order: index }),), [targetStatus]: nextTarget };
+    const nextBoard = {
+      ...board,
+      [currentStatus]: sourceItems.map((item, index) => ({ ...item, board_order: index })),
+      [targetStatus]: nextTarget,
+    };
     setBoard(nextBoard);
     try {
       await client.patch(`/api/projects/${activeProject.id}/items/${itemId}/status`, { status: targetStatus, board_order: insertAt });
@@ -104,15 +112,52 @@ export default function BoardPage() {
         totalCount={allItems.length}
         filteredCount={filteredCount}
       />
+
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 md:hidden" role="tablist" aria-label="Filter board columns">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileColumnFilter === 'all'}
+          onClick={() => setMobileColumnFilter('all')}
+          className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+            mobileColumnFilter === 'all'
+              ? 'bg-blue-600 text-white shadow-sm'
+              : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+          }`}
+        >
+          All ({filteredCount})
+        </button>
+        {columns.map((column) => (
+          <button
+            key={column.id}
+            type="button"
+            role="tab"
+            aria-selected={mobileColumnFilter === column.id}
+            onClick={() => setMobileColumnFilter(column.id)}
+            className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+              mobileColumnFilter === column.id
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            {column.title} ({visibleColumns[column.id].length})
+          </button>
+        ))}
+      </div>
+
       <DndContext collisionDetection={closestCorners} sensors={sensors} onDragEnd={handleDragEnd}>
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
           {columns.map((column) => (
-            <KanbanColumn
+            <div
               key={column.id}
-              {...column}
-              items={visibleColumns[column.id]}
-              onCardClick={setSelectedItem}
-            />
+              className={mobileColumnFilter !== 'all' && mobileColumnFilter !== column.id ? 'hidden md:block' : ''}
+            >
+              <KanbanColumn
+                {...column}
+                items={visibleColumns[column.id]}
+                onCardClick={setSelectedItem}
+              />
+            </div>
           ))}
         </div>
       </DndContext>
@@ -125,7 +170,15 @@ export default function BoardPage() {
           setBoard((current) => {
             const next = {};
             for (const status of Object.keys(current)) {
-              next[status] = current[status].map((item) => item.id === updated.id ? updated : item);
+              const withoutUpdated = current[status].filter((item) => item.id !== updated.id);
+              if (status === updated.status) {
+                const existedInStatus = current[status].some((item) => item.id === updated.id);
+                next[status] = existedInStatus
+                  ? current[status].map((item) => (item.id === updated.id ? updated : item))
+                  : [...withoutUpdated, updated];
+              } else {
+                next[status] = withoutUpdated;
+              }
             }
             return next;
           });

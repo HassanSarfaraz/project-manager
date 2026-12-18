@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { DndContext, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import toast from 'react-hot-toast';
 
 import client from '../api/client';
 import FilterBar from '../components/common/FilterBar';
 import CreateWorkItemModal from '../components/workitem/CreateWorkItemModal';
+import WorkItemDetailDrawer from '../components/workitem/WorkItemDetailDrawer';
 import WorkItemRow from '../components/workitem/WorkItemRow';
 import SprintPanel from '../components/sprint/SprintPanel';
 import Button from '../components/ui/Button';
@@ -21,8 +22,13 @@ export default function BacklogPage() {
   const [sprints, setSprints] = useState([]);
   const [members, setMembers] = useState([]);
   const [showModal, setShowModal] = useState(false);
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [activeDragId, setActiveDragId] = useState(null);
   const [groupByEpic, setGroupByEpic] = useState(false);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
+  );
 
   useEffect(() => {
     if (!activeProject) return;
@@ -68,7 +74,10 @@ export default function BacklogPage() {
     item.type !== 'epic' && (!item.parent_id || !epicIds.has(item.parent_id))
   ));
 
+  const activeDragItem = activeDragId ? items.find((workItem) => workItem.id === activeDragId) : null;
+
   const handleDrop = async ({ active, over }) => {
+    setActiveDragId(null);
     if (!over || !sprints.some((sprint) => sprint.id === over.id)) return;
     const item = items.find((workItem) => workItem.id === active.id);
     if (!item) return;
@@ -76,6 +85,7 @@ export default function BacklogPage() {
     setItems((current) => current.map((workItem) => workItem.id === item.id ? { ...workItem, sprint_id: over.id } : workItem));
     try {
       await client.put(`/api/projects/${activeProject.id}/items/${item.id}`, { sprint_id: over.id });
+      toast.success('Assigned to sprint');
     } catch (error) {
       setItems(previousItems);
       toast.error(error.response?.data?.detail || 'Unable to assign work item');
@@ -89,16 +99,16 @@ export default function BacklogPage() {
         title="Backlog"
         subtitle={`${backlogItems.length} unscheduled work items`}
         actions={(
-          <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={groupByEpic}
-            className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${groupByEpic ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
-            onClick={() => setGroupByEpic((current) => !current)}
-          >
-            Group by epic
-          </button>
-          <Button onClick={() => setShowModal(true)}>Create Task</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={groupByEpic}
+              className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${groupByEpic ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+              onClick={() => setGroupByEpic((current) => !current)}
+            >
+              Group by epic
+            </button>
+            <Button onClick={() => setShowModal(true)}>Create Task</Button>
           </div>
         )}
       />
@@ -112,7 +122,12 @@ export default function BacklogPage() {
         totalCount={backlogItems.length}
         filteredCount={visibleBacklogItems.length}
       />
-      <DndContext sensors={sensors} onDragEnd={handleDrop}>
+      <DndContext
+        sensors={sensors}
+        onDragStart={({ active }) => setActiveDragId(active.id)}
+        onDragCancel={() => setActiveDragId(null)}
+        onDragEnd={handleDrop}
+      >
         <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
           <div className="space-y-3">
             {visibleBacklogItems.length === 0 ? (
@@ -127,10 +142,23 @@ export default function BacklogPage() {
                 {epicGroups.map(({ epic, children }) => (
                   <Card key={epic.id} className="overflow-hidden">
                     <div className="border-b border-slate-100 bg-slate-50/70">
-                      <WorkItemRow item={epic} items={items} draggable={epic.sprint_id === null} />
+                      <WorkItemRow
+                        item={epic}
+                        items={items}
+                        draggable={epic.sprint_id === null}
+                        onClick={() => setSelectedItem(epic)}
+                      />
                     </div>
                     <div className="divide-y divide-slate-100">
-                      {children.map((item) => <WorkItemRow key={item.id} item={item} items={items} draggable />)}
+                      {children.map((item) => (
+                        <WorkItemRow
+                          key={item.id}
+                          item={item}
+                          items={items}
+                          draggable
+                          onClick={() => setSelectedItem(item)}
+                        />
+                      ))}
                     </div>
                   </Card>
                 ))}
@@ -138,21 +166,59 @@ export default function BacklogPage() {
                   <Card className="overflow-hidden">
                     <h2 className="border-b border-slate-100 bg-slate-50/70 px-4 py-3 text-sm font-semibold text-slate-800">No epic</h2>
                     <div className="divide-y divide-slate-100">
-                      {ungroupedItems.map((item) => <WorkItemRow key={item.id} item={item} items={items} draggable />)}
+                      {ungroupedItems.map((item) => (
+                        <WorkItemRow
+                          key={item.id}
+                          item={item}
+                          items={items}
+                          draggable
+                          onClick={() => setSelectedItem(item)}
+                        />
+                      ))}
                     </div>
                   </Card>
                 )}
               </div>
             ) : (
               <Card className="divide-y divide-slate-100 overflow-hidden">
-                {visibleBacklogItems.map((item) => <WorkItemRow key={item.id} item={item} items={items} draggable />)}
+                {visibleBacklogItems.map((item) => (
+                  <WorkItemRow
+                    key={item.id}
+                    item={item}
+                    items={items}
+                    draggable
+                    onClick={() => setSelectedItem(item)}
+                  />
+                ))}
               </Card>
             )}
           </div>
           <div className="space-y-3">{sprints.map((sprint) => <SprintPanel key={sprint.id} sprint={sprint} />)}</div>
         </div>
+        <DragOverlay>
+          {activeDragItem ? (
+            <div className="rounded-xl bg-white shadow-xl ring-2 ring-blue-500">
+              <WorkItemRow item={activeDragItem} items={items} />
+            </div>
+          ) : null}
+        </DragOverlay>
       </DndContext>
-      {showModal && <CreateWorkItemModal projectId={activeProject.id} onClose={() => setShowModal(false)} onCreated={(item) => setItems((current) => [...current, item])} />}
+      {showModal && (
+        <CreateWorkItemModal
+          projectId={activeProject.id}
+          onClose={() => setShowModal(false)}
+          onCreated={(item) => setItems((current) => [...current, item])}
+        />
+      )}
+      <WorkItemDetailDrawer
+        item={selectedItem}
+        projectId={activeProject.id}
+        onClose={() => setSelectedItem(null)}
+        onUpdated={(updated) => {
+          setSelectedItem(updated);
+          setItems((current) => current.map((item) => (item.id === updated.id ? updated : item)));
+        }}
+      />
     </section>
   );
 }

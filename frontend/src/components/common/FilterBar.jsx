@@ -9,19 +9,19 @@ export default function FilterBar({
   filteredCount = 0,
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-900/5 sm:p-4">
+    <div className="mb-5 grid grid-cols-2 items-center gap-2.5 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-900/5 sm:flex sm:flex-wrap sm:p-4">
       <input
         type="search"
         aria-label="Search work items"
         placeholder="Search title, description, labels..."
-        className="min-w-[200px] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+        className="col-span-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 sm:min-w-[200px] sm:flex-1"
         value={filters.query}
         onChange={(event) => onChange('query', event.target.value)}
       />
 
       <select
         aria-label="Filter by assignee"
-        className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+        className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 sm:w-auto"
         value={filters.assigneeId}
         onChange={(event) => onChange('assigneeId', event.target.value)}
       >
@@ -36,7 +36,7 @@ export default function FilterBar({
 
       <select
         aria-label="Filter by priority"
-        className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+        className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 sm:w-auto"
         value={filters.priority}
         onChange={(event) => onChange('priority', event.target.value)}
       >
@@ -49,7 +49,7 @@ export default function FilterBar({
 
       <select
         aria-label="Filter by type"
-        className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+        className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 sm:w-auto"
         value={filters.type}
         onChange={(event) => onChange('type', event.target.value)}
       >
@@ -62,7 +62,7 @@ export default function FilterBar({
 
       <select
         aria-label="Filter by label"
-        className="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+        className="w-full max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100 sm:w-auto"
         value={filters.label}
         onChange={(event) => onChange('label', event.target.value)}
       >
@@ -77,11 +77,11 @@ export default function FilterBar({
       <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-600">
         <input
           type="checkbox"
-          className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-4 focus:ring-blue-100"
+          className="h-4 w-4 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-4 focus:ring-blue-100"
           checked={filters.overdueOnly}
           onChange={(event) => onChange('overdueOnly', event.target.checked)}
         />
-        Overdue only
+        <span className="truncate">Overdue only</span>
       </label>
 
       {hasActiveFilters && (
@@ -94,7 +94,7 @@ export default function FilterBar({
         </button>
       )}
 
-      <span className="ml-auto text-xs font-medium text-slate-500">
+      <span className="col-span-2 text-right text-xs font-medium text-slate-500 sm:ml-auto">
         {filteredCount} of {totalCount} items
       </span>
     </div>

@@ -85,7 +85,7 @@ export default function ProfilePage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
       <form onSubmit={handleRename} className="space-y-4">
-        <Card className="space-y-4 p-6">
+        <Card className="space-y-4 p-4 sm:p-6">
         <h2 className="text-lg font-semibold tracking-tight text-slate-900">Profile details</h2>
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
@@ -116,7 +116,7 @@ export default function ProfilePage() {
       </form>
 
       <form onSubmit={handleChangePassword} className="space-y-4">
-        <Card className="space-y-4 p-6">
+        <Card className="space-y-4 p-4 sm:p-6">
         <h2 className="text-lg font-semibold tracking-tight text-slate-900">Change password</h2>
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700">Current password</label>
@@ -149,7 +149,7 @@ export default function ProfilePage() {
       </form>
       </div>
 
-      <form onSubmit={handleDeleteAccount} className="space-y-4 rounded-2xl bg-rose-50/40 p-6 ring-1 ring-rose-200">
+      <form onSubmit={handleDeleteAccount} className="space-y-4 rounded-2xl bg-rose-50/40 p-4 ring-1 ring-rose-200 sm:p-6">
         <div>
           <h2 className="text-lg font-semibold text-rose-700">Danger zone</h2>
           <p className="mt-1 text-sm text-rose-700/80">
@@ -163,7 +163,7 @@ export default function ProfilePage() {
             placeholder="Confirm with your password"
             value={deletePassword}
             onChange={(event) => setDeletePassword(event.target.value)}
-            className="min-w-[240px] flex-1 rounded-xl border border-rose-200 bg-white p-2.5 text-sm focus:border-rose-500 focus:ring-4 focus:ring-rose-100"
+            className="w-full flex-1 rounded-xl border border-rose-200 bg-white p-2.5 text-sm focus:border-rose-500 focus:ring-4 focus:ring-rose-100 sm:w-auto sm:min-w-[240px]"
           />
           <Button
             type="submit"

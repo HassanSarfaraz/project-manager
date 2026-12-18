@@ -9,8 +9,13 @@
 body {
   margin: 0;
   min-width: 320px;
+  overflow-x: clip;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   @apply bg-slate-50 text-sm text-slate-700 antialiased;
+}
+
+summary::-webkit-details-marker {
+  display: none;
 }
 
 button,
@@ -31,6 +36,21 @@ textarea {
   }
 }
 
+@keyframes sidebar-enter {
+  from {
+    transform: translateX(-1rem);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 .drawer-enter {
-  animation: drawer-enter 180ms ease-out both;
+  animation: drawer-enter 180ms ease-out;
+}
+
+.sidebar-enter {
+  animation: sidebar-enter 180ms ease-out;
 }
