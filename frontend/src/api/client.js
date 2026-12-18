@@ -2,7 +2,10 @@ import axios from 'axios';
 
 import { useAuthStore } from '../store/authStore';
 
-const apiBaseUrl = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+const defaultApiUrl = import.meta.env.DEV
+  ? 'http://127.0.0.1:8000'
+  : 'https://project-manager-2hyy.onrender.com';
+const apiBaseUrl = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/+$/, '');
 const client = axios.create({ baseURL: apiBaseUrl });
 
 client.interceptors.request.use((config) => {
