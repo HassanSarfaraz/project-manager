@@ -6,7 +6,7 @@ from passlib.context import CryptContext
 from config import settings
 
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__rounds=10)
 ALGORITHM = "HS256"
 
 
@@ -16,6 +16,10 @@ def get_password_hash(password: str) -> str:
 
 def verify_password(plain: str, hashed: str) -> bool:
     return pwd_context.verify(plain, hashed)
+
+
+def needs_password_rehash(hashed: str) -> bool:
+    return not hashed.startswith(("$2b$10$", "$2a$10$"))
 
 
 def create_access_token(data: dict, expires_delta: timedelta = timedelta(days=7)) -> str:

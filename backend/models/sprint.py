@@ -11,7 +11,7 @@ from models.base import TimestampedUUIDBase
 class Sprint(TimestampedUUIDBase):
     __tablename__ = "sprints"
 
-    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("projects.id"), nullable=False)
+    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("projects.id"), index=True, nullable=False)
     name: Mapped[str] = mapped_column(String, nullable=False)
     goal: Mapped[str | None] = mapped_column(Text)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)

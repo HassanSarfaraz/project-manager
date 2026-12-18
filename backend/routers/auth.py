@@ -20,7 +20,12 @@ from schemas.auth import (
     UserLogin,
 )
 from schemas.user import UserCreate, UserResponse
-from services.auth_service import create_access_token, get_password_hash, verify_password
+from services.auth_service import (
+    create_access_token,
+    get_password_hash,
+    needs_password_rehash,
+    verify_password,
+)
 
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -46,6 +51,9 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> LoginResponse:
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if needs_password_rehash(user.hashed_password):
+        user.hashed_password = get_password_hash(payload.password)
+        db.commit()
     token = create_access_token({"sub": str(user.id)})
     return LoginResponse(access_token=token, user=user)
 

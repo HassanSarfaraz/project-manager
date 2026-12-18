@@ -1,12 +1,14 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from config import settings
-from database import engine
+from database import engine, get_db
 from routers.auth import router as auth_router
 from routers.members import router as members_router
 from routers.projects import router as projects_router
@@ -70,3 +72,9 @@ app.include_router(notifications_router)
 app.include_router(demo_router)
 app.include_router(me_router)
 app.include_router(retro_router)
+
+
+@app.get("/api/health", tags=["health"])
+def health_check(db: Session = Depends(get_db)):
+    db.execute(text("SELECT 1"))
+    return {"status": "ok"}

@@ -10,8 +10,8 @@ from models.base import TimestampedUUIDBase
 class ProjectMember(TimestampedUUIDBase):
     __tablename__ = "project_members"
 
-    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("projects.id"), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), index=True, nullable=False)
+    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("projects.id"), index=True, nullable=False)
     role: Mapped[str] = mapped_column(String, nullable=False, default="member")
 
     user = relationship("User", back_populates="memberships")

@@ -8,7 +8,7 @@ from models.base import TimestampedUUIDBase
 class Comment(TimestampedUUIDBase):
     __tablename__ = "comments"
 
-    work_item_id: Mapped[object] = mapped_column(UUID(as_uuid=True), ForeignKey("work_items.id", ondelete="CASCADE"), nullable=False)
+    work_item_id: Mapped[object] = mapped_column(UUID(as_uuid=True), ForeignKey("work_items.id", ondelete="CASCADE"), index=True, nullable=False)
     author_id: Mapped[object] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
 
